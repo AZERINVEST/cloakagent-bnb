@@ -50,13 +50,15 @@ async function main() {
   // Step 2: Real policy-gated BNB DeFi execution: WBNB.deposit(0.001 tBNB) strictly over Nym Mixnet
   console.log('[CloakAgent] Step 2/3: Executing REAL WBNB.deposit(0.001 tBNB) via Nym Mixnet...');
   const depositWei = parseEther('0.001'); // Well within 0.005 tBNB spending cap
+  const depositData = encodeFunctionData({ abi: WBNB_ABI, functionName: 'deposit' });
   const wbnbPolicy = evaluateAgentPolicy(
     {
       action: 'wbnb_deposit',
       chainId: bscTestnet.id,
       target: WBNB_TESTNET,
       valueWei: depositWei,
-      note: 'Policy-approved 0.001 tBNB -> WBNB wrap on BSC Testnet via Nym Mixnet',
+      data: depositData,
+      note: 'Policy-approved 0.001 tBNB -> WBNB wrap on BSC Testnet via Nym Mixnet (bound to 0xd0e30db0 calldata)',
     },
     agent.getRuntimeState()
   );
@@ -70,8 +72,6 @@ async function main() {
     functionName: 'balanceOf',
     args: [agent.account.address],
   });
-
-  const depositData = encodeFunctionData({ abi: WBNB_ABI, functionName: 'deposit' });
   const [nonce1, gas1, gasPrice] = await Promise.all([
     agent.mixClient.getTransactionCount({ address: agent.account.address }),
     agent.mixClient.estimateGas({

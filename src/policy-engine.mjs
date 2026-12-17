@@ -113,6 +113,11 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
         : `DENIED: Value ${formatEther(parsedVal.value)} tBNB exceeds per-tx cap ${formatEther(policy.maxValueWei)} tBNB`
   );
 
+  // 7. Optional calldata binding (binds policy receipt to exact functionSelector & SHA-256 calldataHash)
+  const rawData = typeof intent.data === 'string' && /^0x[0-9a-fA-F]*$/.test(intent.data) ? intent.data.toLowerCase() : '0x';
+  const functionSelector = rawData.length >= 10 ? rawData.slice(0, 10) : '0x';
+  const calldataHash = '0x' + crypto.createHash('sha256').update(rawData).digest('hex');
+
   const allowed = checks.every((c) => c.passed);
   const failedRules = checks.filter((c) => !c.passed).map((c) => c.name);
 
@@ -126,6 +131,8 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
       chainId: intent.chainId,
       target: intent.target,
       valueTbnb: parsedVal.ok ? formatEther(parsedVal.value) : 'INVALID',
+      functionSelector,
+      calldataHash,
       note: intent.note || '',
     },
     checks,

@@ -94,6 +94,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       service: 'cloakagent-bnb',
       version: '2.0.0',
+      sourceCommit: process.env.RENDER_GIT_COMMIT || 'local-dev',
       hasVerifiedReport: Boolean(report),
       reportHash: report?.reportHash || null,
       auditInProgress,
