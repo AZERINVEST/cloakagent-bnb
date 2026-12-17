@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CloakAgent — Private Network Layer for BNB Chain AI Agents (Nym Mixnet)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <h1>CloakAgent</h1>
+          <p>Nym Mixnet v3 Network Privacy &amp; Policy-Gated Execution for BNB Chain Agents</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="segmented" role="tablist" aria-label="View navigation">
+          <button id="tab-overview" class="active" role="tab" aria-selected="true">Runtime &amp; Policy</button>
+          <button id="tab-proof" role="tab" aria-selected="false">/proof Routing Audit</button>
+        </div>
+        <button id="btn-run-audit" class="btn btn-primary">Run Live Nym Audit</button>
+        <button id="btn-theme" class="btn" aria-label="Toggle color theme">Light</button>
+      </div>
+    </header>
+
+    <!-- Primary Verdict Banner -->
+    <div id="status-banner" class="status-banner pass">
+      <div class="status-left">
+        <span id="status-dot" class="dot"></span>
+        <div>
+          <strong id="status-title">Loading verified Nym Mixnet routing report…</strong>
+          <div id="status-sub" class="mono" style="font-size:12px;color:var(--text-muted)"></div>
+        </div>
+      </div>
+      <div class="mono tabular" style="font-size:12px;color:var(--text-muted)" id="status-hash"></div>
+    </div>
+
+    <!-- KPI Strip -->
+    <div class="kpi-grid tabular">
+      <div class="kpi">
+        <div class="kpi-label">Source IP Masking (IPR Exit)</div>
+        <div class="kpi-value c-green" id="kpi-ip">—</div>
+        <div class="kpi-sub mono" id="kpi-ip-sub">Direct vs Mixnet</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Clearnet Bypass Guard</div>
+        <div class="kpi-value c-green" id="kpi-bypass">—</div>
+        <div class="kpi-sub" id="kpi-bypass-sub">fetch() &amp; node:https</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">BNB Chain Multicall3 Batch</div>
+        <div class="kpi-value c-accent" id="kpi-multicall">—</div>
+        <div class="kpi-sub" id="kpi-multicall-sub">5 reads → 1 Mixnet RTT</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Private Key Isolation</div>
+        <div class="kpi-value c-green">LOCAL ONLY</div>
+        <div class="kpi-sub mono" id="kpi-signer">EIP-155 Host Signer</div>
+      </div>
+    </div>
+
+    <main>
+    <!-- VIEW 1: RUNTIME & POLICY -->
+    <div id="view-overview">
+      <!-- Latency & 4-Flow BNB Benchmark -->
+      <section class="section">
+        <div class="section-head">
+          <h2>BNB Smart Chain Testnet (chainId 97) — Direct vs Nym Mixnet Latency</h2>
+          <span class="mono" style="font-size:12px;color:var(--text-muted)" id="rpc-label"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>BNB Chain Agent Flow</th>
+                <th>Direct Clearnet</th>
+                <th>Nym Mixnet (3-Hop)</th>
+                <th>Privacy Overhead</th>
+                <th>Verified On-Chain Output</th>
+              </tr>
+            </thead>
+            <tbody id="latency-tbody" class="tabular"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Policy Engine Interactive Simulator -->
+      <div class="split">
+        <section class="section" style="margin-top:0">
+          <div class="section-head">
+            <h2>Fail-Closed Policy Engine Simulator</h2>
+            <span class="mono" style="font-size:12px;color:var(--text-muted)">Zero silent clearnet fallback</span>
+          </div>
+          <div class="section-body">
+            <div class="preset-bar">
+              <button class="btn" data-preset="allow">1. Valid Mixnet Ping</button>
+              <button class="btn" data-preset="overcap">2. Over 0.005 tBNB Cap</button>
+              <button class="btn" data-preset="outage">3. Nym Tunnel Outage</button>
+              <button class="btn" data-preset="badtarget">4. Unapproved Target</button>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="pol-action">Action</label>
+                <select id="pol-action">
+                  <option value="self_audit_ping">self_audit_ping</option>
+                  <option value="wbnb_deposit">wbnb_deposit</option>
+                  <option value="read_multicall">read_multicall</option>
+                  <option value="arbitrary_drain">arbitrary_drain (denied)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="pol-tunnel">Nym Tunnel State</label>
+                <select id="pol-tunnel">
+                  <option value="READY">READY (3-hop Sphinx)</option>
+                  <option value="FAILED">FAILED (Outage)</option>
+                  <option value="IDLE">IDLE (Disconnected)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="pol-target">Target Contract / Address</label>
+                <input id="pol-target" type="text" value="0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd" />
+              </div>
+              <div class="field">
+                <label for="pol-value">Value (tBNB, cap 0.005)</label>
+                <input id="pol-value" type="number" step="0.001" value="0" />
+              </div>
+            </div>
+            <div style="margin-top:14px;display:flex;align-items:center;gap:12px;">
+              <button id="btn-eval-policy" class="btn btn-primary">Evaluate Agent Policy</button>
+              <span id="policy-verdict-badge" class="tag tag-mixnet">READY</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" style="margin-top:0">
+          <div class="section-head">
+            <h2>Signed Policy Verdict Receipt (SHA-256)</h2>
+            <span class="mono" style="font-size:12px;color:var(--text-muted)">Live API: POST /api/policy/evaluate</span>
+          </div>
+          <div class="section-body">
+            <pre id="policy-json" class="json-box"></pre>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- VIEW 2: /proof ROUTING AUDIT -->
+    <div id="view-proof" class="hidden">
+      <div class="split">
+        <section class="section" style="margin-top:0">
+          <div class="section-head">
+            <h2>Active Clearnet Bypass Injection Tests</h2>
+            <span class="tag tag-mixnet">FAIL-CLOSED</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Bypass Vector</th>
+                  <th>Blocked?</th>
+                  <th>Runtime Error Captured</th>
+                </tr>
+              </thead>
+              <tbody id="bypass-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="section" style="margin-top:0">
+          <div class="section-head">
+            <h2>Honest Threat Model Disclosure</h2>
+            <span class="mono" style="font-size:12px;color:var(--text-muted)">Network Layer vs On-Chain</span>
+          </div>
+          <div class="section-body">
+            <div style="font-weight:600;margin-bottom:6px" class="c-green">Protected by CloakAgent + Nym Mixnet</div>
+            <ul id="threat-protected" class="threat-list"></ul>
+            <div style="font-weight:600;margin:12px 0 6px" class="c-amber">Explicitly NOT Protected (Honest Scope)</div>
+            <ul id="threat-not-protected" class="threat-list"></ul>
+          </div>
+        </section>
+      </div>
+
+      <!-- Clearnet Exceptions -->
+      <section class="section">
+        <div class="section-head">
+          <h2>Documented Clearnet Exceptions (Nym Rubric Transparency)</h2>
+          <span class="mono" style="font-size:12px;color:var(--text-muted)">Zero unplanned clearnet leaks</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Flow</th>
+                <th>Protocol</th>
+                <th>Destination</th>
+                <th>Justification</th>
+              </tr>
+            </thead>
+            <tbody id="exceptions-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Complete Outbound Flow Ledger -->
+      <section class="section">
+        <div class="section-head">
+          <h2>Complete Outbound Flow Classification Ledger</h2>
+          <button id="btn-download-proof" class="btn">Download JSON Proof</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Classification</th>
+                <th>Flow Label</th>
+                <th>Host</th>
+                <th>Status</th>
+                <th>Latency</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-tbody" class="tabular"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Raw Verified Report JSON -->
+      <section class="section">
+        <div class="section-head">
+          <h2>Tamper-Evident Routing Report JSON (SHA-256)</h2>
+          <span class="mono" style="font-size:12px;color:var(--text-muted)">proofs/routing-report-latest.json</span>
+        </div>
+        <div class="section-body">
+          <pre id="proof-json" class="json-box"></pre>
+        </div>
+      </section>
+    </div>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

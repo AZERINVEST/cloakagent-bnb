@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: cloakagent-bnb
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0

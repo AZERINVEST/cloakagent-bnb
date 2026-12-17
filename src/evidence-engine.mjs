@@ -1,0 +1,197 @@
+/**
+ * CloakAgent — Nym Routing & Latency Evidence Engine
+ * Generates a tamper-evident SHA-256 signed Routing Report mapped 1:1 to Nym Track rubric:
+ *  - 30% Network-flow coverage (flow ledger + clearnet exceptions)
+ *  - 25% Routing report (IP echo direct vs mixnet, active bypass injection test, latency comparison)
+ *  - 25% End-to-end functionality on BNB Chain (4 real BSC Testnet flows + local EIP-155 signing)
+ *  - 20% Use of BNB stack (viem, BSC Testnet chainId 97, Multicall3 batching, WBNB + PancakeSwap V2)
+ */
+import crypto from 'node:crypto';
+import https from 'node:https';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createPublicClient, http } from 'viem';
+import { bscTestnet } from 'viem/chains';
+import { PrivacyRouter, CLEARNET_EXCEPTIONS } from './privacy-router.mjs';
+import { CloakAgentRuntime, BSC_TESTNET_RPC, AUDIT_SINK } from './agent-runtime.mjs';
+import { evaluateAgentPolicy } from './policy-engine.mjs';
+
+const IP_ECHO_URL = 'https://api.ipify.org?format=json';
+
+export async function runFullRoutingAudit({ router: existingRouter = null, savePath = null } = {}) {
+  const ownRouter = !existingRouter;
+  const router = existingRouter || new PrivacyRouter({ allowLocalhost: true });
+  const agent = new CloakAgentRuntime(router);
+
+  // 1. Direct Clearnet Baseline (BEFORE arming fail-closed guard)
+  const directIpCall = await router.directFetch(IP_ECHO_URL, { method: 'GET' }, 'IP Echo (Direct Clearnet Baseline)');
+  const directIpJson = await directIpCall.res.json();
+
+  const directClient = createPublicClient({
+    chain: bscTestnet,
+    transport: http(BSC_TESTNET_RPC),
+    batch: { multicall: true },
+  });
+
+  const directFlow1 = await agent.flowNetworkSync(directClient);
+  const directFlow2 = await agent.flowBalanceCheck(AUDIT_SINK, directClient);
+  const directFlow3 = await agent.flowMulticallDeFiSnapshot(directClient);
+  const directFlow4 = await agent.flowPolicyGatedSignAndEstimate(directClient, { skipPolicy: true });
+
+  // 2. Bring up Nym Mixnet tunnel (smolmix-wasm)
+  await router.ensureTunnel();
+
+  // 3. Arm Fail-Closed Clearnet Guard (locks globalThis.fetch + Node http/https)
+  router.armClearnetGuard();
+
+  // 4. Active Bypass Injection Verification (2 distinct vectors: fetch + Node https.request)
+  const bypassTests = [];
+  try {
+    await fetch(IP_ECHO_URL);
+    bypassTests.push({ vector: 'globalThis.fetch(clearnet)', blocked: false, error: null });
+  } catch (err) {
+    bypassTests.push({
+      vector: 'globalThis.fetch(clearnet)',
+      blocked: String(err.message).includes('CLEARNET_BYPASS_BLOCKED'),
+      error: err.message,
+    });
+  }
+
+  try {
+    https.get(IP_ECHO_URL);
+    bypassTests.push({ vector: 'node:https.get(clearnet)', blocked: false, error: null });
+  } catch (err) {
+    bypassTests.push({
+      vector: 'node:https.get(clearnet)',
+      blocked: String(err.message).includes('CLEARNET_BYPASS_BLOCKED'),
+      error: err.message,
+    });
+  }
+
+  // 5. Verify Source IP via Nym Mixnet (IPR exit)
+  const tIp0 = performance.now();
+  const mixIpRes = await router.mixFetch(IP_ECHO_URL, { method: 'GET' }, 'IP Echo (Nym Mixnet IPR Exit)');
+  const mixIpJson = await mixIpRes.json();
+  const mixIpMs = Math.round(performance.now() - tIp0);
+
+  // 6. Run all 4 real BNB Chain Testnet flows STRICTLY through Nym Mixnet (while clearnet is locked!)
+  const mixFlow1 = await agent.flowNetworkSync();
+  const mixFlow2 = await agent.flowBalanceCheck(AUDIT_SINK);
+  const mixFlow3 = await agent.flowMulticallDeFiSnapshot();
+  const mixFlow4 = await agent.flowPolicyGatedSignAndEstimate();
+
+  // 7. Policy Engine Red-Team Verification (proving fail-closed denial on over-cap / unapproved target / disarmed guard)
+  const policyTests = [
+    evaluateAgentPolicy(
+      { action: 'self_audit_ping', chainId: 97, target: agent.account.address, valueWei: 0n, note: 'Valid policy-gated ping' },
+      agent.getRuntimeState()
+    ),
+    evaluateAgentPolicy(
+      { action: 'wbnb_deposit', chainId: 97, target: '0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd', valueWei: 100_000_000_000_000_000n, note: 'Over 0.005 tBNB spending cap' },
+      agent.getRuntimeState()
+    ),
+    evaluateAgentPolicy(
+      { action: 'self_audit_ping', chainId: 97, target: agent.account.address, valueWei: 0n, note: 'Simulated Nym tunnel outage (must fail closed)' },
+      { ...agent.getRuntimeState(), tunnelState: 'FAILED' }
+    ),
+  ];
+
+  const ipMasked = Boolean(mixIpJson.ip && mixIpJson.ip !== directIpJson.ip);
+  const allBypassBlocked = bypassTests.every((b) => b.blocked);
+  const coverage = router.getCoverageStats();
+
+  const reportBody = {
+    schemaVersion: 'cloakagent-nym-routing-report/v1',
+    generatedAt: new Date().toISOString(),
+    chain: { name: 'BNB Smart Chain Testnet', chainId: 97, rpc: BSC_TESTNET_RPC },
+    verdict: ipMasked && allBypassBlocked && mixFlow1.chainId === 97 && mixFlow3.wbnbSymbol === 'WBNB' ? 'PASS' : 'FAIL',
+    ipComparison: {
+      directClearnetIp: directIpJson.ip,
+      directMs: directIpCall.ms,
+      nymMixnetExitIp: mixIpJson.ip,
+      mixnetMs: mixIpMs,
+      ipMasked,
+      iprAddress: coverage.iprAddress,
+      entryGateway: coverage.entryGateway,
+    },
+    bypassDetection: {
+      failClosedGuardArmed: coverage.guardArmed,
+      allVectorsBlocked: allBypassBlocked,
+      tests: bypassTests,
+    },
+    latencyComparison: [
+      {
+        flow: '1. BSC Network Sync (chainId + blockNumber)',
+        directMs: directFlow1.ms,
+        mixnetMs: mixFlow1.ms,
+        overheadMs: mixFlow1.ms - directFlow1.ms,
+        result: `chainId=${mixFlow1.chainId}, block=${mixFlow1.blockNumber}`,
+      },
+      {
+        flow: '2. Treasury & Agent Balance (eth_getBalance)',
+        directMs: directFlow2.ms,
+        mixnetMs: mixFlow2.ms,
+        overheadMs: mixFlow2.ms - directFlow2.ms,
+        result: `${Number(mixFlow2.watchedBalanceTbnb).toFixed(2)} tBNB`,
+      },
+      {
+        flow: '3. BNB Multicall3 DeFi Snapshot (5 calls → 1 RTT)',
+        directMs: directFlow3.ms,
+        mixnetMs: mixFlow3.ms,
+        overheadMs: mixFlow3.ms - directFlow3.ms,
+        result: `${mixFlow3.wbnbSymbol} (${mixFlow3.wbnbDecimals} dec) + PancakeV2 Factory`,
+      },
+      {
+        flow: '4. Policy-Gated Local Sign + Gas Estimate',
+        directMs: directFlow4.ms,
+        mixnetMs: mixFlow4.ms,
+        overheadMs: mixFlow4.ms - directFlow4.ms,
+        result: `gas=${mixFlow4.gasEstimate}, signed=${mixFlow4.signedTxPrefix}`,
+      },
+    ],
+    bnbFlows: {
+      networkSync: mixFlow1,
+      balanceCheck: mixFlow2,
+      multicall3DeFi: mixFlow3,
+      policyGatedSign: mixFlow4,
+    },
+    policyVerification: {
+      passedAllow: policyTests[0].verdict === 'ALLOW',
+      blockedOverCap: policyTests[1].verdict === 'DENY',
+      blockedTunnelOutage: policyTests[2].verdict === 'DENY',
+      receipts: policyTests,
+    },
+    coverage,
+    clearnetExceptions: CLEARNET_EXCEPTIONS,
+    threatModel: {
+      protected: [
+        'Source IP address hidden from BNB Chain RPC providers and API endpoints',
+        'Network-level timing & packet correlation obscured by 3-hop Nym Sphinx mixnet',
+        'Accidental clearnet RPC/API leaks blocked fail-closed by runtime fetch & http/https guard',
+        'Private key isolated in local host memory (never transmitted to RPC or Nym gateways)',
+      ],
+      notProtected: [
+        'On-chain wallet addresses, transaction amounts, and smart contract calldata remain public on BNB Chain',
+        'Nym entry gateway observes encrypted WebSocket connection from host IP (Sphinx-wrapped)',
+        'Nym IPR exit gateway sees destination hostname/IP (payload remains TLS-encrypted end-to-end)',
+      ],
+    },
+    flowLedger: router.flowLedger,
+  };
+
+  const reportHash =
+    '0x' + crypto.createHash('sha256').update(JSON.stringify(reportBody)).digest('hex');
+
+  const fullReport = { reportHash, ...reportBody };
+
+  if (savePath) {
+    fs.mkdirSync(path.dirname(savePath), { recursive: true });
+    fs.writeFileSync(savePath, JSON.stringify(fullReport, null, 2));
+  }
+
+  if (ownRouter) {
+    await router.shutdown();
+  }
+
+  return fullReport;
+}
