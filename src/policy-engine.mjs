@@ -20,6 +20,19 @@ export const DEFAULT_POLICY = {
   allowedActions: ['read_multicall', 'check_balance', 'estimate_gas', 'self_audit_ping', 'wbnb_deposit'],
 };
 
+function parseStrictValueWei(raw) {
+  if (raw === undefined || raw === null) return { ok: true, value: 0n };
+  if (typeof raw === 'bigint') return raw >= 0n ? { ok: true, value: raw } : { ok: false, value: null };
+  if (typeof raw === 'number') {
+    if (!Number.isSafeInteger(raw) || raw < 0) return { ok: false, value: null };
+    return { ok: true, value: BigInt(raw) };
+  }
+  if (typeof raw === 'string' && /^\d+$/.test(raw.trim())) {
+    return { ok: true, value: BigInt(raw.trim()) };
+  }
+  return { ok: false, value: null };
+}
+
 export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLICY) {
   const checks = [];
   const addCheck = (name, passed, detail) => checks.push({ name, passed, detail });
@@ -44,14 +57,14 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
       : 'DENIED: Clearnet bypass guard is DISARMED'
   );
 
-  // 3. Chain ID check
-  const chainOk = policy.allowedChainIds.includes(Number(intent.chainId));
+  // 3. Chain ID check (strict integer only — no hex/array/string coercion)
+  const chainOk = Number.isInteger(intent.chainId) && policy.allowedChainIds.includes(intent.chainId);
   addCheck(
     'bsc_chain_allowlist',
     chainOk,
     chainOk
       ? `Chain ID ${intent.chainId} (BSC Testnet) is allowlisted`
-      : `DENIED: Chain ID ${intent.chainId} is outside allowlist [${policy.allowedChainIds.join(', ')}]`
+      : `DENIED: Chain ID ${String(intent.chainId)} is outside allowlist [${policy.allowedChainIds.join(', ')}]`
   );
 
   // 4. Action allowlist check
@@ -64,10 +77,13 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
       : `DENIED: Action "${intent.action}" is not in allowedActions`
   );
 
-  // 5. Target contract / address allowlist check
+  // 5. Target contract / address allowlist check (case-insensitive)
   const normalizedTarget = String(intent.target || '').toLowerCase();
   const isSelf = runtimeState.agentAddress && normalizedTarget === runtimeState.agentAddress.toLowerCase();
-  const knownTargetName = policy.allowedContracts[normalizedTarget] || (isSelf ? 'Agent Self-Address (Audit Ping)' : null);
+  const normalizedContracts = Object.fromEntries(
+    Object.entries(policy.allowedContracts || {}).map(([k, v]) => [k.toLowerCase(), v])
+  );
+  const knownTargetName = normalizedContracts[normalizedTarget] || (isSelf ? 'Agent Self-Address (Audit Ping)' : null);
   const targetOk = Boolean(knownTargetName);
   addCheck(
     'target_allowlist',
@@ -77,15 +93,17 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
       : `DENIED: Target ${intent.target} is not in allowlisted BNB Chain contracts`
   );
 
-  // 6. Value cap check
-  const valueWei = BigInt(intent.valueWei ?? 0);
-  const valueOk = valueWei >= 0n && valueWei <= policy.maxValueWei;
+  // 6. Value cap check (strict fail-closed validation — never crashes on NaN/float/empty string)
+  const parsedVal = parseStrictValueWei(intent.valueWei);
+  const valueOk = parsedVal.ok && parsedVal.value <= policy.maxValueWei;
   addCheck(
     'spending_cap',
     valueOk,
-    valueOk
-      ? `Value ${formatEther(valueWei)} tBNB <= cap ${formatEther(policy.maxValueWei)} tBNB`
-      : `DENIED: Value ${formatEther(valueWei)} tBNB exceeds per-tx cap ${formatEther(policy.maxValueWei)} tBNB`
+    !parsedVal.ok
+      ? `DENIED: Invalid or negative valueWei (${String(intent.valueWei)})`
+      : valueOk
+        ? `Value ${formatEther(parsedVal.value)} tBNB <= cap ${formatEther(policy.maxValueWei)} tBNB`
+        : `DENIED: Value ${formatEther(parsedVal.value)} tBNB exceeds per-tx cap ${formatEther(policy.maxValueWei)} tBNB`
   );
 
   const allowed = checks.every((c) => c.passed);
@@ -98,9 +116,9 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
     failedRules,
     intent: {
       action: intent.action,
-      chainId: Number(intent.chainId),
+      chainId: intent.chainId,
       target: intent.target,
-      valueTbnb: formatEther(valueWei),
+      valueTbnb: parsedVal.ok ? formatEther(parsedVal.value) : 'INVALID',
       note: intent.note || '',
     },
     checks,

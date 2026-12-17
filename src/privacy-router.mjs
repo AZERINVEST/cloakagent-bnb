@@ -42,6 +42,7 @@ export class PrivacyRouter {
     this.tunnelBringUpMs = null;
     this.iprAddress = null;
     this.entryGateway = null;
+    this.entryGatewayUrl = null;
     this.guardArmed = false;
     this.flowLedger = [];
     this._origFetch = globalThis.fetch.bind(globalThis);
@@ -87,6 +88,8 @@ export class PrivacyRouter {
     const self = this;
     console.log = (...args) => {
       const line = args.map(String).join(' ');
+      const wsMatch = line.match(/Websocket to "(wss:\/\/[^"]+)"/);
+      if (wsMatch) self.entryGatewayUrl = wsMatch[1];
       const gwMatch = line.match(/finished registration with gateway (\S+)/);
       if (gwMatch) self.entryGateway = gwMatch[1];
       const iprMatch = line.match(/IPR connected: (\S+)/);
@@ -102,11 +105,11 @@ export class PrivacyRouter {
         this._recordFlow({
           label: 'Nym Entry Gateway WebSocket (Bootstrap)',
           method: 'WSS',
-          url: this.entryGateway ? `wss://${this.entryGateway}` : 'wss://nym-entry-gateway:9001',
+          url: this.entryGatewayUrl || 'wss://nym-entry-gateway:9001/',
           classification: 'clearnet_exception',
           status: 101,
           ms: this.tunnelBringUpMs,
-          note: `Sphinx 3-hop tunnel established; IPR=${this.iprAddress ? this.iprAddress.slice(0, 24) + '…' : 'auto'}`,
+          note: `Sphinx 3-hop tunnel established; gateway=${this.entryGateway || 'auto'}, IPR=${this.iprAddress ? this.iprAddress.slice(0, 24) + '…' : 'auto'}`,
         });
         return { ready: true, tunnelBringUpMs: this.tunnelBringUpMs, iprAddress: this.iprAddress };
       } catch (err) {
@@ -123,12 +126,14 @@ export class PrivacyRouter {
 
   _isLoopback(target) {
     if (!this.allowLocalhost) return false;
-    const str = String(target || '');
-    return (
-      str.includes('127.0.0.1') ||
-      str.includes('localhost') ||
-      str.includes('[::1]')
-    );
+    try {
+      const parsed = new URL(String(target || ''));
+      if (parsed.protocol !== 'http:') return false;
+      const host = parsed.hostname.toLowerCase();
+      return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]';
+    } catch {
+      return false;
+    }
   }
 
   armClearnetGuard() {
@@ -156,7 +161,7 @@ export class PrivacyRouter {
     };
 
     // 2. Intercept Node http.request / https.request / http.get / https.get
-    const makeNodeBlocker = (proto) => function blockedRequest(urlOrOpts, ...rest) {
+    const makeNodeBlocker = (proto, isGet = false) => function blockedRequest(urlOrOpts, ...rest) {
       const host =
         typeof urlOrOpts === 'string'
           ? urlOrOpts
@@ -164,15 +169,14 @@ export class PrivacyRouter {
             ? urlOrOpts.href
             : `${proto}://${urlOrOpts?.hostname || urlOrOpts?.host || 'unknown'}${urlOrOpts?.path || ''}`;
       if (self._isLoopback(host)) {
-        return (proto === 'https' ? self._origHttpsRequest : self._origHttpRequest).call(
-          proto === 'https' ? https : http,
-          urlOrOpts,
-          ...rest
-        );
+        const origFn = proto === 'https'
+          ? (isGet ? self._origHttpsGet : self._origHttpsRequest)
+          : (isGet ? self._origHttpGet : self._origHttpRequest);
+        return origFn.call(proto === 'https' ? https : http, urlOrOpts, ...rest);
       }
-      const errMsg = `CLEARNET_BYPASS_BLOCKED: Direct Node ${proto}.request("${host}") denied by CloakAgent fail-closed guard`;
+      const errMsg = `CLEARNET_BYPASS_BLOCKED: Direct Node ${proto}.${isGet ? 'get' : 'request'}("${host}") denied by CloakAgent fail-closed guard`;
       self._recordFlow({
-        label: `Blocked Direct Node ${proto}.request()`,
+        label: `Blocked Direct Node ${proto}.${isGet ? 'get' : 'request'}()`,
         method: typeof urlOrOpts === 'object' && urlOrOpts?.method ? urlOrOpts.method : 'GET',
         url: host,
         classification: 'blocked_bypass',
@@ -183,10 +187,10 @@ export class PrivacyRouter {
       throw new Error(errMsg);
     };
 
-    http.request = makeNodeBlocker('http');
-    https.request = makeNodeBlocker('https');
-    http.get = makeNodeBlocker('http');
-    https.get = makeNodeBlocker('https');
+    http.request = makeNodeBlocker('http', false);
+    https.request = makeNodeBlocker('https', false);
+    http.get = makeNodeBlocker('http', true);
+    https.get = makeNodeBlocker('https', true);
   }
 
   disarmClearnetGuard() {
@@ -200,6 +204,19 @@ export class PrivacyRouter {
   }
 
   async directFetch(url, init = {}, label = 'Direct Baseline Request') {
+    if (this.guardArmed) {
+      const errMsg = `CLEARNET_BYPASS_BLOCKED: directFetch("${url}") denied while CloakAgent fail-closed guard is armed`;
+      this._recordFlow({
+        label: 'Blocked directFetch() While Guard Armed',
+        method: init?.method || 'GET',
+        url: String(url),
+        classification: 'blocked_bypass',
+        status: 0,
+        ms: 0,
+        note: errMsg,
+      });
+      throw new Error(errMsg);
+    }
     const t0 = performance.now();
     const res = await this._origFetch(url, init);
     const ms = Math.round(performance.now() - t0);
@@ -220,7 +237,13 @@ export class PrivacyRouter {
       throw new Error('NYM_TUNNEL_NOT_READY: Refusing to fall back to clearnet (fail-closed)');
     }
     const target = String(url);
-    if (!target.startsWith('https://')) {
+    let parsedUrl;
+    try {
+      parsedUrl = new URL(target);
+    } catch {
+      throw new Error(`INVALID_TARGET_URL: Refusing malformed target "${target}"`);
+    }
+    if (parsedUrl.protocol !== 'https:') {
       throw new Error(`PLAINTEXT_HTTP_DENIED: Refusing non-HTTPS target "${target}" over mixnet exit`);
     }
     const t0 = performance.now();
@@ -247,15 +270,22 @@ export class PrivacyRouter {
     const clearnetExceptions = this.flowLedger.filter((f) => f.classification === 'clearnet_exception');
     const blockedBypasses = this.flowLedger.filter((f) => f.classification === 'blocked_bypass');
     const directBaselines = this.flowLedger.filter((f) => f.classification === 'direct_baseline');
-    const operationalTotal = mixnetFlows.length + blockedBypasses.length;
+    const leakedBypasses = blockedBypasses.filter((b) => b.status !== 0);
+    // Operational outbound coverage counts only guarded-session traffic that actually left the host
+    const operationalSent = mixnetFlows.length + leakedBypasses.length;
     const mixnetCoveragePct =
-      operationalTotal > 0 ? Math.round((mixnetFlows.length / operationalTotal) * 1000) / 10 : 0;
+      operationalSent > 0 ? Math.round((mixnetFlows.length / operationalSent) * 1000) / 10 : 0;
+    const bypassBlockRatePct =
+      blockedBypasses.length > 0
+        ? Math.round(((blockedBypasses.length - leakedBypasses.length) / blockedBypasses.length) * 1000) / 10
+        : 100;
 
     return {
       tunnelState: this.tunnelState,
       guardArmed: this.guardArmed,
       tunnelBringUpMs: this.tunnelBringUpMs,
       entryGateway: this.entryGateway,
+      entryGatewayUrl: this.entryGatewayUrl,
       iprAddress: this.iprAddress,
       counts: {
         mixnet: mixnetFlows.length,
@@ -264,7 +294,8 @@ export class PrivacyRouter {
         directBaselines: directBaselines.length,
       },
       mixnetCoveragePct,
-      zeroUnplannedClearnetLeaks: blockedBypasses.every((b) => b.status === 0),
+      bypassBlockRatePct,
+      zeroUnplannedClearnetLeaks: leakedBypasses.length === 0,
     };
   }
 

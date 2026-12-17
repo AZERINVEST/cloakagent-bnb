@@ -29,7 +29,9 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
 
   const directClient = createPublicClient({
     chain: bscTestnet,
-    transport: http(BSC_TESTNET_RPC),
+    transport: http(BSC_TESTNET_RPC, {
+      fetchFn: async (url, init) => (await router.directFetch(url, init, 'BSC Testnet RPC (Direct Baseline)')).res,
+    }),
     batch: { multicall: true },
   });
 
@@ -44,17 +46,22 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
   // 3. Arm Fail-Closed Clearnet Guard (locks globalThis.fetch + Node http/https)
   router.armClearnetGuard();
 
-  // 4. Active Bypass Injection Verification (2 distinct vectors: fetch + Node https.request)
+  // 4. Active Bypass Injection Verification (3 distinct vectors: fetch, loopback-substring spoof, Node https.get)
   const bypassTests = [];
-  try {
-    await fetch(IP_ECHO_URL);
-    bypassTests.push({ vector: 'globalThis.fetch(clearnet)', blocked: false, error: null });
-  } catch (err) {
-    bypassTests.push({
-      vector: 'globalThis.fetch(clearnet)',
-      blocked: String(err.message).includes('CLEARNET_BYPASS_BLOCKED'),
-      error: err.message,
-    });
+  for (const [vector, url] of [
+    ['globalThis.fetch(clearnet)', IP_ECHO_URL],
+    ['globalThis.fetch(loopback-spoof)', 'https://api.ipify.org/?host=localhost'],
+  ]) {
+    try {
+      await fetch(url);
+      bypassTests.push({ vector, blocked: false, error: null });
+    } catch (err) {
+      bypassTests.push({
+        vector,
+        blocked: String(err.message).includes('CLEARNET_BYPASS_BLOCKED'),
+        error: err.message,
+      });
+    }
   }
 
   try {
@@ -174,6 +181,7 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
         'On-chain wallet addresses, transaction amounts, and smart contract calldata remain public on BNB Chain',
         'Nym entry gateway observes encrypted WebSocket connection from host IP (Sphinx-wrapped)',
         'Nym IPR exit gateway sees destination hostname/IP (payload remains TLS-encrypted end-to-end)',
+        'JS runtime guard intercepts globalThis.fetch and Node http/https; OS-level firewall/netns rules are recommended to restrict raw native TCP/UDP/DNS sockets',
       ],
     },
     flowLedger: router.flowLedger,

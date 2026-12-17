@@ -21,7 +21,7 @@ test('PrivacyRouter denies plaintext HTTP targets over mixnet exit', async () =>
   );
 });
 
-test('Clearnet guard blocks both globalThis.fetch and node:https.get fail-closed', async () => {
+test('Clearnet guard blocks fetch, loopback-substring spoof, directFetch, and node:https.get fail-closed', async () => {
   const router = new PrivacyRouter({ allowLocalhost: true });
   router.armClearnetGuard();
   try {
@@ -29,16 +29,52 @@ test('Clearnet guard blocks both globalThis.fetch and node:https.get fail-closed
       () => fetch('https://api.ipify.org?format=json'),
       /CLEARNET_BYPASS_BLOCKED/
     );
+    await assert.rejects(
+      () => fetch('https://evil.com/?x=localhost'),
+      /CLEARNET_BYPASS_BLOCKED/
+    );
+    await assert.rejects(
+      () => fetch('https://localhost.evil.com/'),
+      /CLEARNET_BYPASS_BLOCKED/
+    );
+    await assert.rejects(
+      () => router.directFetch('https://api.ipify.org?format=json'),
+      /CLEARNET_BYPASS_BLOCKED/
+    );
     assert.throws(
       () => https.get('https://api.ipify.org?format=json'),
       /CLEARNET_BYPASS_BLOCKED/
     );
     const stats = router.getCoverageStats();
-    assert.equal(stats.counts.blockedBypasses, 2);
+    assert.equal(stats.counts.blockedBypasses, 5);
+    assert.equal(stats.bypassBlockRatePct, 100);
     assert.equal(stats.zeroUnplannedClearnetLeaks, true);
   } finally {
     router.disarmClearnetGuard();
   }
+});
+
+test('PolicyEngine fails closed without crashing on NaN, float, empty string, and coerced chainId', () => {
+  const baseState = {
+    tunnelState: 'READY',
+    guardArmed: true,
+    iprAddress: 'ipr-test',
+    agentAddress: '0x1111111111111111111111111111111111111111',
+  };
+  for (const badVal of ['', '   ', false, NaN, 1.5, -1, 'abc']) {
+    const res = evaluateAgentPolicy(
+      { action: 'self_audit_ping', chainId: 97, target: baseState.agentAddress, valueWei: badVal },
+      baseState
+    );
+    assert.equal(res.verdict, 'DENY');
+    assert.ok(res.failedRules.includes('spending_cap'));
+  }
+  const coercedChain = evaluateAgentPolicy(
+    { action: 'self_audit_ping', chainId: '97', target: baseState.agentAddress, valueWei: 0n },
+    baseState
+  );
+  assert.equal(coercedChain.verdict, 'DENY');
+  assert.ok(coercedChain.failedRules.includes('bsc_chain_allowlist'));
 });
 
 test('PolicyEngine allows valid BSC Testnet intent when Nym tunnel & guard are active', () => {

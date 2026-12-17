@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { parseEther } from 'viem';
 import { evaluateAgentPolicy, DEFAULT_POLICY } from './src/policy-engine.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,8 @@ const MIME = {
 };
 
 let auditInProgress = false;
+let lastAuditFinishedAt = 0;
+const AUDIT_COOLDOWN_MS = 60_000;
 
 function readLatestReport() {
   if (!fs.existsSync(REPORT_PATH)) return null;
@@ -51,23 +54,37 @@ function sendJson(res, status, data) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let raw = '';
+    let aborted = false;
     req.on('data', (chunk) => {
+      if (aborted) return;
       raw += chunk;
-      if (raw.length > 64 * 1024) reject(new Error('Body too large'));
+      if (raw.length > 64 * 1024) {
+        aborted = true;
+        req.destroy();
+        reject(new Error('Body too large'));
+      }
     });
     req.on('end', () => {
+      if (aborted) return;
       try {
         resolve(raw ? JSON.parse(raw) : {});
       } catch {
         reject(new Error('Invalid JSON'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!aborted) reject(err);
+    });
   });
 }
 
 const server = http.createServer(async (req, res) => {
-  const urlObj = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  let urlObj;
+  try {
+    urlObj = new URL(req.url || '/', 'http://localhost');
+  } catch {
+    return sendJson(res, 400, { error: 'Malformed request URL' });
+  }
   const pathname = urlObj.pathname;
 
   // Healthcheck
@@ -97,10 +114,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await readBody(req);
       const report = readLatestReport();
+      // Derive agentAddress strictly server-side (never trust client-supplied agentAddress)
       const agentAddr =
-        body.agentAddress ||
         report?.bnbFlows?.policyGatedSign?.signerAddress ||
-        '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
+        report?.onChainBroadcastProof?.from ||
+        '0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4';
 
       const runtimeState = {
         tunnelState: body.tunnelState || 'READY',
@@ -109,15 +127,27 @@ const server = http.createServer(async (req, res) => {
         agentAddress: agentAddr,
       };
 
-      const valueEth = Number(body.valueTbnb ?? 0);
-      const valueWei = Number.isFinite(valueEth) && valueEth >= 0
-        ? BigInt(Math.round(valueEth * 1e9)) * 1_000_000_000n
-        : -1n;
+      // Exact decimal string parsing via viem parseEther (prevents float rounding cap bypass)
+      const rawValStr = body.valueTbnb === undefined || body.valueTbnb === null ? '0' : String(body.valueTbnb).trim();
+      let valueWei = 'INVALID';
+      if (/^\d+(\.\d{1,18})?$/.test(rawValStr)) {
+        try {
+          valueWei = parseEther(rawValStr);
+        } catch {
+          valueWei = 'INVALID';
+        }
+      }
+
+      const chainId = Number.isInteger(body.chainId)
+        ? body.chainId
+        : body.chainId === undefined
+          ? 97
+          : body.chainId;
 
       const receipt = evaluateAgentPolicy(
         {
           action: String(body.action || 'self_audit_ping'),
-          chainId: Number(body.chainId ?? 97),
+          chainId,
           target: String(body.target || agentAddr),
           valueWei,
           note: String(body.note || ''),
@@ -131,15 +161,22 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Run fresh live Nym Mixnet + BSC Testnet audit in isolated child process
+  // Run fresh live Nym Mixnet + BSC Testnet audit in isolated child process (rate-limited)
   if (req.method === 'POST' && pathname === '/api/audit/run') {
     if (auditInProgress) {
       return sendJson(res, 409, { error: 'A live Nym Mixnet audit is already running. Please wait ~35s.' });
+    }
+    const sinceLast = Date.now() - lastAuditFinishedAt;
+    if (lastAuditFinishedAt > 0 && sinceLast < AUDIT_COOLDOWN_MS) {
+      const waitSec = Math.ceil((AUDIT_COOLDOWN_MS - sinceLast) / 1000);
+      return sendJson(res, 429, { error: `Audit cooldown active. Retry in ${waitSec}s.` });
     }
     auditInProgress = true;
     const scriptPath = path.join(__dirname, 'scripts', 'run-audit.mjs');
     execFile(process.execPath, [scriptPath], { timeout: 120_000 }, (err, stdout, stderr) => {
       auditInProgress = false;
+      lastAuditFinishedAt = Date.now();
+      if (res.writableEnded) return;
       const report = readLatestReport();
       if (err || !report) {
         return sendJson(res, 500, {
@@ -153,11 +190,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Static files & SPA routes (/ and /proof)
-  let filePath = pathname === '/' || pathname === '/proof'
-    ? path.join(PUBLIC_DIR, 'index.html')
-    : path.join(PUBLIC_DIR, path.normalize(pathname).replace(/^(\.\.[/\\])+/, ''));
+  const resolvedPublic = path.resolve(PUBLIC_DIR);
+  const filePath = pathname === '/' || pathname === '/proof'
+    ? path.join(resolvedPublic, 'index.html')
+    : path.resolve(resolvedPublic, '.' + path.normalize(pathname));
 
-  if (!filePath.startsWith(PUBLIC_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+  if (!filePath.startsWith(resolvedPublic + path.sep) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     return res.end('Not Found');
   }

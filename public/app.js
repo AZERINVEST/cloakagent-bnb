@@ -5,7 +5,9 @@ function escHtml(str) {
   return String(str ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function highlightJson(obj) {
@@ -198,6 +200,13 @@ async function evaluatePolicy() {
     body: JSON.stringify(payload),
   });
   const data = await res.json();
+  if (!res.ok || !Array.isArray(data.failedRules)) {
+    const badge = document.getElementById('policy-verdict-badge');
+    badge.className = 'tag tag-blocked';
+    badge.textContent = `ERROR — ${data.error || res.status}`;
+    document.getElementById('policy-json').innerHTML = highlightJson(data);
+    return;
+  }
   renderPolicyReceipt(data);
 }
 
