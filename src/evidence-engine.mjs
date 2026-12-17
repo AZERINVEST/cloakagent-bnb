@@ -179,6 +179,16 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
     flowLedger: router.flowLedger,
   };
 
+  // Preserve any previously verified on-chain BSC Testnet broadcast proof across fresh routing re-audits
+  if (savePath && fs.existsSync(savePath)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(savePath, 'utf8'));
+      if (prev?.onChainBroadcastProof?.verified) {
+        reportBody.onChainBroadcastProof = prev.onChainBroadcastProof;
+      }
+    } catch {}
+  }
+
   const reportHash =
     '0x' + crypto.createHash('sha256').update(JSON.stringify(reportBody)).digest('hex');
 

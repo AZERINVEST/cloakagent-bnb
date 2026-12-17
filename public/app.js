@@ -70,6 +70,25 @@ function renderReport(report) {
   document.getElementById('kpi-signer').textContent = signer ? `${signer.slice(0, 10)}…${signer.slice(-6)}` : 'Local Signer';
   document.getElementById('rpc-label').textContent = report.chain?.rpc || '';
 
+  // Verified On-Chain Broadcast Proof
+  const onchainSec = document.getElementById('onchain-proof-section');
+  const proof = report.onChainBroadcastProof;
+  if (proof && proof.verified) {
+    onchainSec.classList.remove('hidden');
+    document.getElementById('onchain-explorer-link').href = proof.explorerUrl;
+    document.getElementById('onchain-tbody').innerHTML = `
+      <tr>
+        <td class="mono"><a href="${escHtml(proof.explorerUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${escHtml(proof.txHash.slice(0, 14))}…${escHtml(proof.txHash.slice(-8))}</a></td>
+        <td class="mono">${escHtml(proof.blockNumber)}</td>
+        <td class="mono c-green">${proof.broadcastMs} ms / ${proof.confirmTotalMs} ms</td>
+        <td class="mono">${escHtml(proof.nymExitIp)}</td>
+        <td><span class="tag tag-mixnet">ARMED</span></td>
+        <td class="mono" style="font-size:12px">${escHtml(proof.policyReceiptHash.slice(0, 14))}…</td>
+      </tr>`;
+  } else {
+    onchainSec.classList.add('hidden');
+  }
+
   // Latency Table
   document.getElementById('latency-tbody').innerHTML = report.latencyComparison
     .map(
@@ -144,6 +163,7 @@ function renderReport(report) {
     reportHash: report.reportHash,
     verdict: report.verdict,
     generatedAt: report.generatedAt,
+    onChainBroadcastProof: report.onChainBroadcastProof || null,
     ipComparison: report.ipComparison,
     bypassDetection: report.bypassDetection,
     coverage: report.coverage,

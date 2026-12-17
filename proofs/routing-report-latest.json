@@ -1,5 +1,5 @@
 {
-  "reportHash": "0x74187f92dd511a09b505e8aa7f9dfe990bcd8f7deeb3de7fcf3b23a5d17c3d80",
+  "reportHash": "0x270b8c683634fb17de86a6d0ec91d548a9d41a701477dd776044f853c57dc20f",
   "schemaVersion": "cloakagent-nym-routing-report/v1",
   "generatedAt": "2026-12-17T11:09:29.037Z",
   "chain": {
@@ -452,5 +452,22 @@
       "ms": 8029,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     }
-  ]
+  ],
+  "onChainBroadcastProof": {
+    "verified": true,
+    "chain": "BNB Smart Chain Testnet (chainId 97)",
+    "txHash": "0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f",
+    "explorerUrl": "https://testnet.bscscan.com/tx/0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f",
+    "blockNumber": "148993960",
+    "from": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
+    "to": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
+    "gasUsed": "21960",
+    "broadcastMs": 797,
+    "confirmTotalMs": 1844,
+    "nymExitIp": "207.244.254.173",
+    "nymIprAddress": "GaMEfsxi9JcToUxgbNKV2mNNdKEmTy4iwY6y4ue5TEXb.BpCT4vuNXHc6N3HfsL4vwW4ckxFXi3s1g5GmTQNcfjtA@41qyp56rWCZ4qyZvzspdUo15z4kLgMN3SJ5br1iBEa1r",
+    "clearnetGuardArmed": true,
+    "policyReceiptHash": "0x1c9e866eb3b54d09280596b4c9eb7d681540eac08763ebfcbc2ae10c2fc81f66",
+    "timestamp": "2026-12-17T11:25:33.936Z"
+  }
 }

@@ -69,6 +69,29 @@
     <main>
     <!-- VIEW 1: RUNTIME & POLICY -->
     <div id="view-overview">
+      <!-- Verified On-Chain BSC Testnet Broadcast Proof -->
+      <section id="onchain-proof-section" class="section hidden">
+        <div class="section-head">
+          <h2>Verified On-Chain BSC Testnet Broadcast (100% via Nym Mixnet)</h2>
+          <a id="onchain-explorer-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none">View on BscScan Testnet ↗</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tx Hash</th>
+                <th>Block</th>
+                <th>Broadcast / Confirm</th>
+                <th>Nym Exit IP</th>
+                <th>Clearnet Guard</th>
+                <th>Policy Receipt</th>
+              </tr>
+            </thead>
+            <tbody id="onchain-tbody" class="tabular"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- Latency & 4-Flow BNB Benchmark -->
       <section class="section">
         <div class="section-head">

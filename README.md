@@ -16,10 +16,14 @@ CloakAgent solves this at the **network transport layer** without trusting the R
 
 ---
 
-## Verified Live Nym Routing Report (Real BSC Testnet `chainId 97`)
-Full tamper-evident artifact: [`proofs/routing-report-latest.json`](./proofs/routing-report-latest.json)
-
-- **SHA-256 Report Hash:** `0x74187f92dd511a09b505e8aa7f9dfe990bcd8f7deeb3de7fcf3b23a5d17c3d80`
+## Verified Live Nym Routing Report & On-Chain BSC Testnet Proof
+- **Live Public Deployment:** `https://cloakagent-bnb.onrender.com` & `https://cloakagent-bnb.onrender.com/proof`
+- **Tamper-Evident Artifact:** [`proofs/routing-report-latest.json`](./proofs/routing-report-latest.json)
+- **SHA-256 Report Hash:** `0x270b8c683634fb17de86a6d0ec91d548a9d41a701477dd776044f853c57dc20f`
+- **Live On-Chain BSC Testnet TX (100% via Nym Mixnet, Clearnet Guard ARMED):**
+  - **BscScan Testnet:** [`0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f`](https://testnet.bscscan.com/tx/0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f)
+  - **Block:** `148993960` · **Broadcast:** `797 ms` · **Confirmed:** `1,844 ms` · **Nym Exit IP:** `207.244.254.173`
+  - **Policy Receipt SHA-256:** `0x1c9e866eb3b54d09280596b4c9eb7d681540eac08763ebfcbc2ae10c2fc81f66`
 - **Source IP Comparison:** Direct `212.47.140.80` → Nym Mixnet IPR Exit **`138.226.252.51`** (`MASKED — PASS`)
 - **Clearnet Bypass Injection Tests:** `2/2 BLOCKED` (`globalThis.fetch` + `node:https.get` denied fail-closed)
 
