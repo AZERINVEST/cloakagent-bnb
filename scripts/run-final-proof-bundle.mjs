@@ -132,10 +132,11 @@ async function main() {
     policyReceiptHash: wbnbPolicy.receiptHash,
     timestamp: new Date().toISOString(),
   };
-  report.coverage = router.getCoverageStats();
-  report.flowLedger = router.flowLedger;
+  report.coverage = structuredClone(router.getCoverageStats());
+  report.flowLedger = structuredClone(router.flowLedger);
 
-  // Step 3: Compute canonical reportHash, sign with EIP-191, AND anchor reportHash on BSC Testnet via Nym Mixnet!
+  // Step 3: Compute canonical reportHash from frozen snapshot (so anchor TX RPC calls do not mutate preimage!),
+  // sign with EIP-191, AND anchor reportHash on BSC Testnet via Nym Mixnet!
   const reportHash = '0x' + crypto.createHash('sha256').update(JSON.stringify(report)).digest('hex');
   const eip191Signature = await agent.account.signMessage({ message: reportHash });
 

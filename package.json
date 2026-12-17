@@ -1,12 +1,13 @@
 {
   "name": "cloakagent-bnb",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "CloakAgent — Private Network Layer & Policy-Gated Execution Runtime for BNB Chain AI Agents (Nym Mixnet v3)",
   "main": "server.mjs",
   "scripts": {
     "test": "node --test",
     "audit": "node scripts/run-audit.mjs",
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "verify": "node scripts/verify-proof.mjs"
   },
   "keywords": [],
   "author": "",

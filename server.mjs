@@ -93,15 +93,15 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       service: 'cloakagent-bnb',
-      version: '1.0.0',
+      version: '2.0.0',
       hasVerifiedReport: Boolean(report),
       reportHash: report?.reportHash || null,
       auditInProgress,
     });
   }
 
-  // Latest verified report
-  if (req.method === 'GET' && pathname === '/api/report') {
+  // Latest verified report (served at both /api/report and /proofs/routing-report-latest.json)
+  if (req.method === 'GET' && (pathname === '/api/report' || pathname === '/proofs/routing-report-latest.json')) {
     const report = readLatestReport();
     if (!report) {
       return sendJson(res, 404, { error: 'No verified routing report yet. Run npm run audit.' });
