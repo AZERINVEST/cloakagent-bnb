@@ -22,7 +22,7 @@
           <button id="tab-overview" class="active" role="tab" aria-selected="true">Runtime &amp; Policy</button>
           <button id="tab-proof" role="tab" aria-selected="false">/proof Routing Audit</button>
         </div>
-        <button id="btn-run-audit" class="btn btn-primary">Run Live Nym Audit</button>
+        <span class="tag tag-mixnet" title="Hosted proof is immutable; run npm run audit locally to reproduce">IMMUTABLE PROOF</span>
         <button id="btn-theme" class="btn" aria-label="Toggle color theme">Light</button>
       </div>
     </header>
@@ -66,22 +66,25 @@
     <main>
     <!-- VIEW 1: RUNTIME & POLICY -->
     <div id="view-overview">
-      <!-- Verified On-Chain BSC Testnet Broadcast Proof -->
+      <!-- Verified On-Chain BSC Testnet DeFi Execution & Proof Anchor -->
       <section id="onchain-proof-section" class="section hidden">
         <div class="section-head">
-          <h2>Verified On-Chain BSC Testnet Broadcast (100% via Nym Mixnet)</h2>
-          <a id="onchain-explorer-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none">View on BscScan Testnet ↗</a>
+          <h2>Verified On-Chain BSC Testnet Execution &amp; Anchored Proof (via Nym Mixnet)</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a id="onchain-explorer-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="text-decoration:none">WBNB.deposit() TX ↗</a>
+            <a id="anchor-explorer-link" href="#" target="_blank" rel="noopener noreferrer" class="btn" style="text-decoration:none">Anchored reportHash TX ↗</a>
+          </div>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Tx Hash</th>
+                <th>On-Chain Operation</th>
+                <th>Tx Hash (BscScan Testnet)</th>
                 <th>Block</th>
-                <th>Broadcast / Confirm</th>
+                <th>State Change / Proof</th>
                 <th>Nym Exit IP</th>
-                <th>Clearnet Guard</th>
-                <th>Policy Receipt</th>
+                <th>Guard</th>
               </tr>
             </thead>
             <tbody id="onchain-tbody" class="tabular"></tbody>
@@ -115,12 +118,12 @@
       <div class="split">
         <section class="section" style="margin-top:0">
           <div class="section-head">
-            <h2>Fail-Closed Policy Engine Simulator</h2>
-            <span class="mono" style="font-size:12px;color:var(--text-muted)">Zero silent clearnet fallback</span>
+            <h2>Interactive Policy Simulator (Client-Configured Scenario)</h2>
+            <span class="mono" style="font-size:12px;color:var(--text-muted)">Fail-closed rules · zero silent fallback</span>
           </div>
           <div class="section-body">
             <div class="preset-bar">
-              <button class="btn" data-preset="allow">1. Valid Mixnet Ping</button>
+              <button class="btn" data-preset="allow">1. Valid WBNB Deposit (0.001)</button>
               <button class="btn" data-preset="overcap">2. Over 0.005 tBNB Cap</button>
               <button class="btn" data-preset="outage">3. Nym Tunnel Outage</button>
               <button class="btn" data-preset="badtarget">4. Unapproved Target</button>
@@ -161,8 +164,8 @@
 
         <section class="section" style="margin-top:0">
           <div class="section-head">
-            <h2>Signed Policy Verdict Receipt (SHA-256)</h2>
-            <span class="mono" style="font-size:12px;color:var(--text-muted)">Live API: POST /api/policy/evaluate</span>
+            <h2>SHA-256 Policy Simulator Receipt</h2>
+            <span class="mono" style="font-size:12px;color:var(--text-muted)">POST /api/policy/evaluate</span>
           </div>
           <div class="section-body">
             <pre id="policy-json" class="json-box"></pre>
@@ -254,7 +257,7 @@
       <!-- Raw Verified Report JSON -->
       <section class="section">
         <div class="section-head">
-          <h2>Tamper-Evident Routing Report JSON (SHA-256)</h2>
+          <h2>EIP-191 Signed &amp; On-Chain Anchored Routing Report JSON</h2>
           <span class="mono" style="font-size:12px;color:var(--text-muted)">proofs/routing-report-latest.json</span>
         </div>
         <div class="section-body">

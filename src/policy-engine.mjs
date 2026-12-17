@@ -77,20 +77,27 @@ export function evaluateAgentPolicy(intent, runtimeState, policy = DEFAULT_POLIC
       : `DENIED: Action "${intent.action}" is not in allowedActions`
   );
 
-  // 5. Target contract / address allowlist check (case-insensitive)
-  const normalizedTarget = String(intent.target || '').toLowerCase();
-  const isSelf = runtimeState.agentAddress && normalizedTarget === runtimeState.agentAddress.toLowerCase();
-  const normalizedContracts = Object.fromEntries(
-    Object.entries(policy.allowedContracts || {}).map(([k, v]) => [k.toLowerCase(), v])
-  );
-  const knownTargetName = normalizedContracts[normalizedTarget] || (isSelf ? 'Agent Self-Address (Audit Ping)' : null);
+  // 5. Target contract / address allowlist check (strict 0x40-hex address + Object.hasOwn to prevent prototype-chain bypass)
+  const rawTarget = String(intent.target || '');
+  const isValidHexAddr = /^0x[0-9a-fA-F]{40}$/.test(rawTarget);
+  const normalizedTarget = rawTarget.toLowerCase();
+  const isSelf = isValidHexAddr && runtimeState.agentAddress && normalizedTarget === runtimeState.agentAddress.toLowerCase();
+  const normalizedContracts = Object.create(null);
+  for (const [k, v] of Object.entries(policy.allowedContracts || {})) {
+    normalizedContracts[k.toLowerCase()] = v;
+  }
+  const knownTargetName = isValidHexAddr
+    ? (Object.hasOwn(normalizedContracts, normalizedTarget)
+        ? normalizedContracts[normalizedTarget]
+        : (isSelf ? 'Agent Self-Address (Audit / Anchor)' : null))
+    : null;
   const targetOk = Boolean(knownTargetName);
   addCheck(
     'target_allowlist',
     targetOk,
     targetOk
-      ? `Target ${intent.target} verified (${knownTargetName})`
-      : `DENIED: Target ${intent.target} is not in allowlisted BNB Chain contracts`
+      ? `Target ${rawTarget} verified (${knownTargetName})`
+      : `DENIED: Target "${rawTarget}" is invalid or not in allowlisted BNB Chain contracts`
   );
 
   // 6. Value cap check (strict fail-closed validation — never crashes on NaN/float/empty string)

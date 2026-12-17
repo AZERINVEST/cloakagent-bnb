@@ -111,7 +111,14 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
     schemaVersion: 'cloakagent-nym-routing-report/v1',
     generatedAt: new Date().toISOString(),
     chain: { name: 'BNB Smart Chain Testnet', chainId: 97, rpc: BSC_TESTNET_RPC },
-    verdict: ipMasked && allBypassBlocked && mixFlow1.chainId === 97 && mixFlow3.wbnbSymbol === 'WBNB' ? 'PASS' : 'FAIL',
+    verdict:
+      ipMasked &&
+      allBypassBlocked &&
+      coverage.mixnetCoveragePct === 100 &&
+      mixFlow1.chainId === 97 &&
+      mixFlow3.wbnbSymbol === 'WBNB'
+        ? 'PASS'
+        : 'FAIL',
     ipComparison: {
       directClearnetIp: directIpJson.ip,
       directMs: directIpCall.ms,
@@ -172,16 +179,15 @@ export async function runFullRoutingAudit({ router: existingRouter = null, saveP
     clearnetExceptions: CLEARNET_EXCEPTIONS,
     threatModel: {
       protected: [
-        'Source IP address hidden from BNB Chain RPC providers and API endpoints',
-        'Network-level timing & packet correlation obscured by 3-hop Nym Sphinx mixnet',
-        'Accidental clearnet RPC/API leaks blocked fail-closed by runtime fetch & http/https guard',
-        'Private key isolated in local host memory (never transmitted to RPC or Nym gateways)',
+        'Removes BNB Chain RPC provider direct visibility of the agent host source IP (replaced by Nym IPR exit IP)',
+        '100% of instrumented BNB Chain RPC/API flows inside the guarded runtime routed over 3-hop Nym Sphinx mixnet',
+        'Tested clearnet bypass vectors (globalThis.fetch, loopback-substring spoof, node:https.get) blocked fail-closed in JS runtime',
+        'Private key isolated in local host memory (never transmitted to RPC providers or Nym gateways)',
       ],
       notProtected: [
         'On-chain wallet addresses, transaction amounts, and smart contract calldata remain public on BNB Chain',
-        'Nym entry gateway observes encrypted WebSocket connection from host IP (Sphinx-wrapped)',
-        'Nym IPR exit gateway sees destination hostname/IP (payload remains TLS-encrypted end-to-end)',
-        'JS runtime guard intercepts globalThis.fetch and Node http/https; OS-level firewall/netns rules are recommended to restrict raw native TCP/UDP/DNS sockets',
+        'Does not claim protection against a global passive traffic-analysis adversary; Nym entry gateway sees Sphinx-encrypted WSS bootstrap and IPR exit sees destination hostname (TLS remains E2E encrypted)',
+        'In-process JS guard covers fetch + Node http/https only; OS-level firewall/netns egress rules are required to restrict raw native TCP/UDP/DNS sockets or child processes',
       ],
     },
     flowLedger: router.flowLedger,

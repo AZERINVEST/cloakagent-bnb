@@ -75,6 +75,16 @@ test('PolicyEngine fails closed without crashing on NaN, float, empty string, an
   );
   assert.equal(coercedChain.verdict, 'DENY');
   assert.ok(coercedChain.failedRules.includes('bsc_chain_allowlist'));
+
+  // Regression test for Audit #2 P1-2: prototype-chain keys must NEVER pass target_allowlist
+  for (const protoKey of ['constructor', 'toString', '__proto__', 'valueOf', 'hasOwnProperty']) {
+    const res = evaluateAgentPolicy(
+      { action: 'wbnb_deposit', chainId: 97, target: protoKey, valueWei: 0n },
+      baseState
+    );
+    assert.equal(res.verdict, 'DENY');
+    assert.ok(res.failedRules.includes('target_allowlist'));
+  }
 });
 
 test('PolicyEngine allows valid BSC Testnet intent when Nym tunnel & guard are active', () => {

@@ -146,7 +146,7 @@ const server = http.createServer(async (req, res) => {
 
       const receipt = evaluateAgentPolicy(
         {
-          action: String(body.action || 'self_audit_ping'),
+          action: String(body.action || 'wbnb_deposit'),
           chainId,
           target: String(body.target || agentAddr),
           valueWei,
@@ -155,14 +155,21 @@ const server = http.createServer(async (req, res) => {
         runtimeState,
         DEFAULT_POLICY
       );
-      return sendJson(res, 200, receipt);
+      return sendJson(res, 200, { mode: 'interactive_policy_simulator', ...receipt });
     } catch (err) {
       return sendJson(res, 400, { error: err.message });
     }
   }
 
-  // Run fresh live Nym Mixnet + BSC Testnet audit in isolated child process (rate-limited)
+  // Require admin token for live audit mutation in production (prevents public DoS / proof drift)
   if (req.method === 'POST' && pathname === '/api/audit/run') {
+    const adminToken = process.env.CLOAKAGENT_ADMIN_TOKEN;
+    const authHeader = String(req.headers.authorization || '');
+    if (!adminToken || authHeader !== `Bearer ${adminToken}`) {
+      return sendJson(res, 403, {
+        error: 'Immutable Proof Mode: public live audit trigger is disabled on hosted demo. Run `npm run audit` locally to reproduce.',
+      });
+    }
     if (auditInProgress) {
       return sendJson(res, 409, { error: 'A live Nym Mixnet audit is already running. Please wait ~35s.' });
     }

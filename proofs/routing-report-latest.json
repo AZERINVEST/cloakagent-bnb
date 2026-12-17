@@ -1,7 +1,17 @@
 {
-  "reportHash": "0x0b32f0911879e2300c00cb3ba9fa04d4283c70e15a596fbbbfa4bec04fa5d399",
+  "reportHash": "0xb578fb04df8b13f2ca4d05f46fd913adcf182610a6011846fae7c05f8665b9ef",
+  "attestation": {
+    "signerAddress": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
+    "eip191Signature": "0x597a536a47dedc6fc10cc434dde2e10881caef7bba8fc865ea70bbaad1f3bb39211a48179a53a5f10cf271e8b4800122ad90b8170d1010aed63534b6cc2894411c",
+    "anchorTxHash": "0x8135d5c3cf300b5587e0a996691886758c2cde26ee4cb5fa02bbe72d2045d802",
+    "anchorExplorerUrl": "https://testnet.bscscan.com/tx/0x8135d5c3cf300b5587e0a996691886758c2cde26ee4cb5fa02bbe72d2045d802",
+    "anchorBlockNumber": "148996217",
+    "anchorCalldataMatchesReportHash": true,
+    "anchorConfirmMs": 2845,
+    "nymExitIp": "103.82.101.72"
+  },
   "schemaVersion": "cloakagent-nym-routing-report/v1",
-  "generatedAt": "2026-12-17T11:30:24.273Z",
+  "generatedAt": "2026-12-17T11:42:23.194Z",
   "chain": {
     "name": "BNB Smart Chain Testnet",
     "chainId": 97,
@@ -10,12 +20,12 @@
   "verdict": "PASS",
   "ipComparison": {
     "directClearnetIp": "212.47.128.243",
-    "directMs": 261,
-    "nymMixnetExitIp": "194.182.191.207",
-    "mixnetMs": 5223,
+    "directMs": 307,
+    "nymMixnetExitIp": "103.82.101.72",
+    "mixnetMs": 10159,
     "ipMasked": true,
-    "iprAddress": "2oFrRVuKeexaxAgrMjytrZXxLvyb7GgH2V8sEkWFRgUu.Ck2agnxvuVXAdwZsaPTzTqdZRAJx4qgcfkbvBH3k8jdr@2BuMSfMW3zpeAjKXyKLhmY4QW1DXurrtSPEJ6CjX3SEh",
-    "entryGateway": "CTLwgiM4pCeD7CTRu5yqQJaVCmv6cxfKETfUL1rXHgkE"
+    "iprAddress": "DEiv9j6tcPE55f3UBttGSF3KWKJfn24NGQhLG1PYBJJL.e8BNkk2LbM4C3FX2sbcsEuQraQ1kkkzn3ptG6o5eso9@4pVq4QSCcq4zNCnBNCfyugPjVhVyGDCBDSW5rghg8oZS",
+    "entryGateway": "Fgm2dReKGfYGCQh6euLKKj9nKBbHhtX2D8N9VHr5p44n"
   },
   "bypassDetection": {
     "failClosedGuardArmed": true,
@@ -41,31 +51,31 @@
   "latencyComparison": [
     {
       "flow": "1. BSC Network Sync (chainId + blockNumber)",
-      "directMs": 165,
-      "mixnetMs": 13446,
-      "overheadMs": 13281,
-      "result": "chainId=97, block=148994593"
+      "directMs": 216,
+      "mixnetMs": 8921,
+      "overheadMs": 8705,
+      "result": "chainId=97, block=148996189"
     },
     {
       "flow": "2. Treasury & Agent Balance (eth_getBalance)",
-      "directMs": 311,
-      "mixnetMs": 1372,
-      "overheadMs": 1061,
-      "result": "56874.86 tBNB"
+      "directMs": 115,
+      "mixnetMs": 1538,
+      "overheadMs": 1423,
+      "result": "56874.87 tBNB"
     },
     {
       "flow": "3. BNB Multicall3 DeFi Snapshot (5 calls → 1 RTT)",
-      "directMs": 118,
-      "mixnetMs": 1474,
-      "overheadMs": 1356,
+      "directMs": 139,
+      "mixnetMs": 1632,
+      "overheadMs": 1493,
       "result": "WBNB (18 dec) + PancakeV2 Factory"
     },
     {
       "flow": "4. Policy-Gated Local Sign + Gas Estimate",
-      "directMs": 161,
-      "mixnetMs": 3195,
-      "overheadMs": 3034,
-      "result": "gas=21566, signed=0xf86e808405f5e10082543e947dc4a998…"
+      "directMs": 142,
+      "mixnetMs": 2126,
+      "overheadMs": 1984,
+      "result": "gas=21566, signed=0xf86e018405f5e10082543e94938cdf62…"
     }
   ],
   "bnbFlows": {
@@ -73,17 +83,17 @@
       "flow": "network_sync",
       "label": "BSC Testnet Sync (eth_chainId + eth_blockNumber)",
       "chainId": 97,
-      "blockNumber": "148994593",
-      "ms": 13446
+      "blockNumber": "148996189",
+      "ms": 8921
     },
     "balanceCheck": {
       "flow": "balance_check",
       "label": "Wallet & Treasury Balance (eth_getBalance)",
       "watchedAddress": "0x000000000000000000000000000000000000dEaD",
-      "watchedBalanceTbnb": "56874.861349052425948612",
-      "agentAddress": "0x7Dc4A998d3747fA608e77cD5ee79754724d4477B",
-      "agentBalanceTbnb": "0",
-      "ms": 1372
+      "watchedBalanceTbnb": "56874.870942575222701946",
+      "agentAddress": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
+      "agentBalanceTbnb": "0.01093412",
+      "ms": 1538
     },
     "multicall3DeFi": {
       "flow": "multicall3_defi_snapshot",
@@ -92,24 +102,24 @@
       "callsBatched": 5,
       "wbnbSymbol": "WBNB",
       "wbnbDecimals": 18,
-      "wbnbTotalSupply": "277597212952220283299425",
+      "wbnbTotalSupply": "277596360711940110707264",
       "pancakeWeth": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
       "pancakeFactory": "0x6725F303b657a9451d8BA641348b6761A6CC7a17",
-      "ms": 1474
+      "ms": 1632
     },
     "policyGatedSign": {
       "flow": "policy_gated_sign_and_estimate",
       "label": "Policy-Gated Local Signing + Gas Estimation (EIP-155)",
       "policyVerdict": "ALLOW",
-      "policyReceiptHash": "0x8a412bf09cd2a5513e378e5bbd8357f56465ecea7de38f9a22fc5f9dafcc39a7",
-      "signerAddress": "0x7Dc4A998d3747fA608e77cD5ee79754724d4477B",
-      "nonce": 0,
+      "policyReceiptHash": "0x768219e9da98a1a80ab90d29c448558ae5b01c7c3addc9594c8698eb3c4cf9c1",
+      "signerAddress": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
+      "nonce": 1,
       "gasEstimate": "21566",
       "gasPriceWei": "100000000",
-      "signedTxPrefix": "0xf86e808405f5e10082543e947dc4a998…",
+      "signedTxPrefix": "0xf86e018405f5e10082543e94938cdf62…",
       "signedTxBytes": 112,
       "privateKeyExposedToNetwork": false,
-      "ms": 3195
+      "ms": 2126
     }
   },
   "policyVerification": {
@@ -119,13 +129,13 @@
     "receipts": [
       {
         "policyId": "cloakagent-bsc-testnet-v1",
-        "ts": "2026-12-17T11:30:24.273Z",
+        "ts": "2026-12-17T11:42:23.193Z",
         "verdict": "ALLOW",
         "failedRules": [],
         "intent": {
           "action": "self_audit_ping",
           "chainId": 97,
-          "target": "0x7Dc4A998d3747fA608e77cD5ee79754724d4477B",
+          "target": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
           "valueTbnb": "0",
           "note": "Valid policy-gated ping"
         },
@@ -133,7 +143,7 @@
           {
             "name": "nym_mixnet_ready",
             "passed": true,
-            "detail": "Nym Mixnet tunnel is READY (IPR=2oFrRVuKeexaxAgrMj…)"
+            "detail": "Nym Mixnet tunnel is READY (IPR=DEiv9j6tcPE55f3UBt…)"
           },
           {
             "name": "clearnet_guard_armed",
@@ -153,7 +163,7 @@
           {
             "name": "target_allowlist",
             "passed": true,
-            "detail": "Target 0x7Dc4A998d3747fA608e77cD5ee79754724d4477B verified (Agent Self-Address (Audit Ping))"
+            "detail": "Target 0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4 verified (Agent Self-Address (Audit / Anchor))"
           },
           {
             "name": "spending_cap",
@@ -161,11 +171,11 @@
             "detail": "Value 0 tBNB <= cap 0.005 tBNB"
           }
         ],
-        "receiptHash": "0x3e4cad7729796d1ac91495cbe13bcd6bd05d399525ac197756984630e5d254af"
+        "receiptHash": "0x85ec6b332f633128a9142021038e4260cd66a55e99e648ba2c8f1d7b9bb039d1"
       },
       {
         "policyId": "cloakagent-bsc-testnet-v1",
-        "ts": "2026-12-17T11:30:24.273Z",
+        "ts": "2026-12-17T11:42:23.194Z",
         "verdict": "DENY",
         "failedRules": [
           "spending_cap"
@@ -181,7 +191,7 @@
           {
             "name": "nym_mixnet_ready",
             "passed": true,
-            "detail": "Nym Mixnet tunnel is READY (IPR=2oFrRVuKeexaxAgrMj…)"
+            "detail": "Nym Mixnet tunnel is READY (IPR=DEiv9j6tcPE55f3UBt…)"
           },
           {
             "name": "clearnet_guard_armed",
@@ -209,11 +219,11 @@
             "detail": "DENIED: Value 0.1 tBNB exceeds per-tx cap 0.005 tBNB"
           }
         ],
-        "receiptHash": "0x2ff2cea8d611ee6d1a93a530a5e7ecb6c42c0179b0856ddec1d14cb09304ef7a"
+        "receiptHash": "0x5e8e92016d086cc5646db2effd9806d06fef4774bff33b1214fd0da12d116485"
       },
       {
         "policyId": "cloakagent-bsc-testnet-v1",
-        "ts": "2026-12-17T11:30:24.273Z",
+        "ts": "2026-12-17T11:42:23.194Z",
         "verdict": "DENY",
         "failedRules": [
           "nym_mixnet_ready"
@@ -221,7 +231,7 @@
         "intent": {
           "action": "self_audit_ping",
           "chainId": 97,
-          "target": "0x7Dc4A998d3747fA608e77cD5ee79754724d4477B",
+          "target": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
           "valueTbnb": "0",
           "note": "Simulated Nym tunnel outage (must fail closed)"
         },
@@ -249,7 +259,7 @@
           {
             "name": "target_allowlist",
             "passed": true,
-            "detail": "Target 0x7Dc4A998d3747fA608e77cD5ee79754724d4477B verified (Agent Self-Address (Audit Ping))"
+            "detail": "Target 0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4 verified (Agent Self-Address (Audit / Anchor))"
           },
           {
             "name": "spending_cap",
@@ -257,19 +267,19 @@
             "detail": "Value 0 tBNB <= cap 0.005 tBNB"
           }
         ],
-        "receiptHash": "0xab114c918749f493e70fcfb5532256e5582630d056d952f794e37adfdbe6e344"
+        "receiptHash": "0x863b57e1b947eb028e629685f4693dc47ad951fdfaa17748a1ec5700a7ec0f4d"
       }
     ]
   },
   "coverage": {
     "tunnelState": "READY",
     "guardArmed": true,
-    "tunnelBringUpMs": 5793,
-    "entryGateway": "CTLwgiM4pCeD7CTRu5yqQJaVCmv6cxfKETfUL1rXHgkE",
-    "entryGatewayUrl": "wss://nym-exit.is-2.silentriver.foo:9001/",
-    "iprAddress": "2oFrRVuKeexaxAgrMjytrZXxLvyb7GgH2V8sEkWFRgUu.Ck2agnxvuVXAdwZsaPTzTqdZRAJx4qgcfkbvBH3k8jdr@2BuMSfMW3zpeAjKXyKLhmY4QW1DXurrtSPEJ6CjX3SEh",
+    "tunnelBringUpMs": 5034,
+    "entryGateway": "Fgm2dReKGfYGCQh6euLKKj9nKBbHhtX2D8N9VHr5p44n",
+    "entryGatewayUrl": "wss://exits-nl-26.aurorasky.org:9001/",
+    "iprAddress": "DEiv9j6tcPE55f3UBttGSF3KWKJfn24NGQhLG1PYBJJL.e8BNkk2LbM4C3FX2sbcsEuQraQ1kkkzn3ptG6o5eso9@4pVq4QSCcq4zNCnBNCfyugPjVhVyGDCBDSW5rghg8oZS",
     "counts": {
-      "mixnet": 8,
+      "mixnet": 15,
       "clearnetExceptions": 1,
       "blockedBypasses": 3,
       "directBaselines": 8
@@ -303,130 +313,129 @@
   ],
   "threatModel": {
     "protected": [
-      "Source IP address hidden from BNB Chain RPC providers and API endpoints",
-      "Network-level timing & packet correlation obscured by 3-hop Nym Sphinx mixnet",
-      "Accidental clearnet RPC/API leaks blocked fail-closed by runtime fetch & http/https guard",
-      "Private key isolated in local host memory (never transmitted to RPC or Nym gateways)"
+      "Removes BNB Chain RPC provider direct visibility of the agent host source IP (replaced by Nym IPR exit IP)",
+      "100% of instrumented BNB Chain RPC/API flows inside the guarded runtime routed over 3-hop Nym Sphinx mixnet",
+      "Tested clearnet bypass vectors (globalThis.fetch, loopback-substring spoof, node:https.get) blocked fail-closed in JS runtime",
+      "Private key isolated in local host memory (never transmitted to RPC providers or Nym gateways)"
     ],
     "notProtected": [
       "On-chain wallet addresses, transaction amounts, and smart contract calldata remain public on BNB Chain",
-      "Nym entry gateway observes encrypted WebSocket connection from host IP (Sphinx-wrapped)",
-      "Nym IPR exit gateway sees destination hostname/IP (payload remains TLS-encrypted end-to-end)",
-      "JS runtime guard intercepts globalThis.fetch and Node http/https; OS-level firewall/netns rules are recommended to restrict raw native TCP/UDP/DNS sockets"
+      "Does not claim protection against a global passive traffic-analysis adversary; Nym entry gateway sees Sphinx-encrypted WSS bootstrap and IPR exit sees destination hostname (TLS remains E2E encrypted)",
+      "In-process JS guard covers fetch + Node http/https only; OS-level firewall/netns egress rules are required to restrict raw native TCP/UDP/DNS sockets or child processes"
     ]
   },
   "flowLedger": [
     {
       "id": 1,
-      "ts": "2026-12-17T11:29:53.012Z",
+      "ts": "2026-12-17T11:41:53.168Z",
       "label": "IP Echo (Direct Clearnet Baseline)",
       "method": "GET",
       "host": "api.ipify.org",
       "url": "https://api.ipify.org?format=json",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 261,
+      "ms": 307,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 2,
-      "ts": "2026-12-17T11:29:53.157Z",
+      "ts": "2026-12-17T11:41:53.317Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 141,
+      "ms": 146,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 3,
-      "ts": "2026-12-17T11:29:53.178Z",
+      "ts": "2026-12-17T11:41:53.385Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 160,
+      "ms": 213,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 4,
-      "ts": "2026-12-17T11:29:53.486Z",
+      "ts": "2026-12-17T11:41:53.499Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 304,
+      "ms": 109,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 5,
-      "ts": "2026-12-17T11:29:53.605Z",
+      "ts": "2026-12-17T11:41:53.639Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 111,
+      "ms": 136,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 6,
-      "ts": "2026-12-17T11:29:53.717Z",
+      "ts": "2026-12-17T11:41:53.741Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 107,
+      "ms": 100,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 7,
-      "ts": "2026-12-17T11:29:53.719Z",
+      "ts": "2026-12-17T11:41:53.746Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 111,
+      "ms": 105,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 8,
-      "ts": "2026-12-17T11:29:53.764Z",
+      "ts": "2026-12-17T11:41:53.775Z",
       "label": "BSC Testnet RPC (Direct Baseline)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "direct_baseline",
       "status": 200,
-      "ms": 152,
+      "ms": 134,
       "note": "Pre-guard baseline measurement for Nym Routing Report comparison"
     },
     {
       "id": 9,
-      "ts": "2026-12-17T11:29:59.562Z",
+      "ts": "2026-12-17T11:41:58.816Z",
       "label": "Nym Entry Gateway WebSocket (Bootstrap)",
       "method": "WSS",
-      "host": "nym-exit.is-2.silentriver.foo:9001",
-      "url": "wss://nym-exit.is-2.silentriver.foo:9001/",
+      "host": "exits-nl-26.aurorasky.org:9001",
+      "url": "wss://exits-nl-26.aurorasky.org:9001/",
       "classification": "clearnet_exception",
       "status": 101,
-      "ms": 5793,
-      "note": "Sphinx 3-hop tunnel established; gateway=CTLwgiM4pCeD7CTRu5yqQJaVCmv6cxfKETfUL1rXHgkE, IPR=2oFrRVuKeexaxAgrMjytrZXx…"
+      "ms": 5034,
+      "note": "Sphinx 3-hop tunnel established; gateway=Fgm2dReKGfYGCQh6euLKKj9nKBbHhtX2D8N9VHr5p44n, IPR=DEiv9j6tcPE55f3UBttGSF3K…"
     },
     {
       "id": 10,
-      "ts": "2026-12-17T11:29:59.563Z",
+      "ts": "2026-12-17T11:41:58.817Z",
       "label": "Blocked Accidental Clearnet fetch()",
       "method": "GET",
       "host": "api.ipify.org",
@@ -438,7 +447,7 @@
     },
     {
       "id": 11,
-      "ts": "2026-12-17T11:29:59.563Z",
+      "ts": "2026-12-17T11:41:58.817Z",
       "label": "Blocked Accidental Clearnet fetch()",
       "method": "GET",
       "host": "api.ipify.org",
@@ -450,7 +459,7 @@
     },
     {
       "id": 12,
-      "ts": "2026-12-17T11:29:59.563Z",
+      "ts": "2026-12-17T11:41:58.817Z",
       "label": "Blocked Direct Node https.get()",
       "method": "GET",
       "host": "api.ipify.org",
@@ -462,116 +471,275 @@
     },
     {
       "id": 13,
-      "ts": "2026-12-17T11:30:04.786Z",
+      "ts": "2026-12-17T11:42:08.973Z",
       "label": "IP Echo (Nym Mixnet IPR Exit)",
       "method": "GET",
       "host": "api.ipify.org",
       "url": "https://api.ipify.org?format=json",
       "classification": "mixnet",
       "status": 200,
-      "ms": 5222,
+      "ms": 10153,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 14,
-      "ts": "2026-12-17T11:30:16.149Z",
+      "ts": "2026-12-17T11:42:15.078Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 11363,
+      "ms": 6101,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 15,
-      "ts": "2026-12-17T11:30:18.231Z",
+      "ts": "2026-12-17T11:42:17.894Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 13445,
+      "ms": 8917,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 16,
-      "ts": "2026-12-17T11:30:19.603Z",
+      "ts": "2026-12-17T11:42:19.432Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 1341,
+      "ms": 1518,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 17,
-      "ts": "2026-12-17T11:30:21.075Z",
+      "ts": "2026-12-17T11:42:21.065Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 1463,
+      "ms": 1628,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 18,
-      "ts": "2026-12-17T11:30:21.778Z",
+      "ts": "2026-12-17T11:42:21.611Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 699,
+      "ms": 539,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 19,
-      "ts": "2026-12-17T11:30:23.231Z",
+      "ts": "2026-12-17T11:42:23.079Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 2151,
+      "ms": 2006,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     },
     {
       "id": 20,
-      "ts": "2026-12-17T11:30:24.270Z",
+      "ts": "2026-12-17T11:42:23.185Z",
       "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
       "method": "POST",
       "host": "bsc-testnet-rpc.publicnode.com",
       "url": "https://bsc-testnet-rpc.publicnode.com/",
       "classification": "mixnet",
       "status": 200,
-      "ms": 3191,
+      "ms": 2112,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 21,
+      "ts": "2026-12-17T11:42:23.751Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 533,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 22,
+      "ts": "2026-12-17T11:42:24.184Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 432,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 23,
+      "ts": "2026-12-17T11:42:25.805Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 2052,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 24,
+      "ts": "2026-12-17T11:42:26.078Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 2326,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 25,
+      "ts": "2026-12-17T11:42:26.937Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 852,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 26,
+      "ts": "2026-12-17T11:42:27.571Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 633,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 27,
+      "ts": "2026-12-17T11:42:28.292Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 718,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 28,
+      "ts": "2026-12-17T11:42:28.916Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 609,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 29,
+      "ts": "2026-12-17T11:42:29.585Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 668,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 30,
+      "ts": "2026-12-17T11:42:29.910Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 325,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 31,
+      "ts": "2026-12-17T11:42:30.407Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 495,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 32,
+      "ts": "2026-12-17T11:42:31.010Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 602,
+      "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
+    },
+    {
+      "id": 33,
+      "ts": "2026-12-17T11:42:31.762Z",
+      "label": "BNB Chain Testnet JSON-RPC (Nym Mixnet)",
+      "method": "POST",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "url": "https://bsc-testnet-rpc.publicnode.com/",
+      "classification": "mixnet",
+      "status": 200,
+      "ms": 751,
       "note": "End-to-end TLS inside smolmix-wasm → 3-hop Nym Mixnet → IPR exit"
     }
   ],
-  "onChainBroadcastProof": {
+  "onChainDeFiExecution": {
     "verified": true,
+    "action": "WBNB.deposit(0.001 tBNB)",
+    "contract": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
     "chain": "BNB Smart Chain Testnet (chainId 97)",
-    "txHash": "0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f",
-    "explorerUrl": "https://testnet.bscscan.com/tx/0xe38c81e89b91d3f9db2574e299aa887fef1c79130ea501dcf49660299480382f",
-    "blockNumber": "148993960",
+    "txHash": "0x8135404809468d46de8ed8b362836a2ccc6ea8a6d7e5efeaf99fed3e37145235",
+    "explorerUrl": "https://testnet.bscscan.com/tx/0x8135404809468d46de8ed8b362836a2ccc6ea8a6d7e5efeaf99fed3e37145235",
+    "blockNumber": "148996211",
     "from": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
-    "to": "0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4",
-    "gasUsed": "21960",
-    "broadcastMs": 797,
-    "confirmTotalMs": 1844,
-    "nymExitIp": "207.244.254.173",
-    "nymIprAddress": "GaMEfsxi9JcToUxgbNKV2mNNdKEmTy4iwY6y4ue5TEXb.BpCT4vuNXHc6N3HfsL4vwW4ckxFXi3s1g5GmTQNcfjtA@41qyp56rWCZ4qyZvzspdUo15z4kLgMN3SJ5br1iBEa1r",
+    "valueTbnb": "0.001",
+    "wbnbBalanceBefore": "0",
+    "wbnbBalanceAfter": "0.001",
+    "gasUsed": "45038",
+    "broadcastMs": 853,
+    "confirmTotalMs": 1488,
+    "nymExitIp": "103.82.101.72",
     "clearnetGuardArmed": true,
-    "policyReceiptHash": "0x1c9e866eb3b54d09280596b4c9eb7d681540eac08763ebfcbc2ae10c2fc81f66",
-    "timestamp": "2026-12-17T11:25:33.936Z"
+    "policyReceiptHash": "0x9a1280a4337117e895f7ad4f54e9424192926fb0a28213bf25e87e19b92cb9c1",
+    "timestamp": "2026-12-17T11:42:28.295Z"
   }
 }

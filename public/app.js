@@ -42,15 +42,19 @@ function setTab(tab) {
 function renderReport(report) {
   currentReport = report;
   const pass = report.verdict === 'PASS';
+  const covPct = report.coverage?.mixnetCoveragePct ?? 0;
+  const c = report.coverage?.counts || {};
+  const blockedCount = report.bypassDetection.tests.filter((t) => t.blocked).length;
+  const totalBypass = report.bypassDetection.tests.length;
 
   const banner = document.getElementById('status-banner');
   banner.className = `status-banner ${pass ? 'pass' : 'deny'}`;
   document.getElementById('status-dot').className = `dot ${pass ? '' : 'red'}`;
   document.getElementById('status-title').textContent = pass
-    ? 'VERIFIED PASS — BNB Smart Chain Testnet traffic routed 100% via 3-hop Nym Mixnet'
-    : 'VERIFICATION FAILED — Inspect routing report below';
+    ? `VERIFIED PASS — ${covPct}% of instrumented guarded BNB RPC/API flows routed via 3-hop Nym Mixnet`
+    : `VERIFICATION FAILED — Coverage ${covPct}% · Inspect routing report below`;
   document.getElementById('status-sub').textContent =
-    `Generated ${report.generatedAt} · Tunnel bring-up ${report.coverage?.tunnelBringUpMs ?? '—'} ms · IPR ${(report.ipComparison?.iprAddress || '').slice(0, 26)}…`;
+    `${c.mixnet || 0} mixnet · ${c.directBaselines || 0} pre-guard baselines · ${c.clearnetExceptions || 0} Sphinx bootstrap · ${blockedCount}/${totalBypass} bypass vectors blocked · ${report.generatedAt}`;
   document.getElementById('status-hash').textContent = `SHA-256 ${report.reportHash.slice(0, 22)}…`;
 
   // KPIs
@@ -58,35 +62,54 @@ function renderReport(report) {
   document.getElementById('kpi-ip-sub').textContent =
     `${report.ipComparison.directClearnetIp} → ${report.ipComparison.nymMixnetExitIp}`;
 
-  const blockedCount = report.bypassDetection.tests.filter((t) => t.blocked).length;
-  document.getElementById('kpi-bypass').textContent =
-    `${blockedCount}/${report.bypassDetection.tests.length} BLOCKED`;
-  document.getElementById('kpi-bypass-sub').textContent = 'Fail-closed fetch() + node:https';
+  document.getElementById('kpi-bypass').textContent = `${blockedCount}/${totalBypass} BLOCKED`;
+  document.getElementById('kpi-bypass-sub').textContent = 'fetch() · loopback-spoof · node:https';
 
   const mcRow = report.latencyComparison[2];
   document.getElementById('kpi-multicall').textContent = mcRow ? `${mcRow.mixnetMs} ms` : '—';
   document.getElementById('kpi-multicall-sub').textContent =
     `5 BSC contract reads packed into 1 Mixnet RTT`;
 
-  const signer = report.bnbFlows?.policyGatedSign?.signerAddress || '';
+  const signer = report.attestation?.signerAddress || report.bnbFlows?.policyGatedSign?.signerAddress || '';
   document.getElementById('kpi-signer').textContent = signer ? `${signer.slice(0, 10)}…${signer.slice(-6)}` : 'Local Signer';
   document.getElementById('rpc-label').textContent = report.chain?.rpc || '';
 
-  // Verified On-Chain Broadcast Proof
+  // Verified On-Chain DeFi Execution & Anchored Proof
   const onchainSec = document.getElementById('onchain-proof-section');
-  const proof = report.onChainBroadcastProof;
-  if (proof && proof.verified) {
+  const defi = report.onChainDeFiExecution;
+  const att = report.attestation;
+  if (defi && defi.verified) {
     onchainSec.classList.remove('hidden');
-    document.getElementById('onchain-explorer-link').href = proof.explorerUrl;
-    document.getElementById('onchain-tbody').innerHTML = `
-      <tr>
-        <td class="mono"><a href="${escHtml(proof.explorerUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${escHtml(proof.txHash.slice(0, 14))}…${escHtml(proof.txHash.slice(-8))}</a></td>
-        <td class="mono">${escHtml(proof.blockNumber)}</td>
-        <td class="mono c-green">${proof.broadcastMs} ms / ${proof.confirmTotalMs} ms</td>
-        <td class="mono">${escHtml(proof.nymExitIp)}</td>
-        <td><span class="tag tag-mixnet">ARMED</span></td>
-        <td class="mono" style="font-size:12px">${escHtml(proof.policyReceiptHash.slice(0, 14))}…</td>
-      </tr>`;
+    document.getElementById('onchain-explorer-link').href = defi.explorerUrl;
+    const anchorLink = document.getElementById('anchor-explorer-link');
+    if (att?.anchorExplorerUrl) {
+      anchorLink.href = att.anchorExplorerUrl;
+      anchorLink.classList.remove('hidden');
+    } else {
+      anchorLink.classList.add('hidden');
+    }
+
+    const rows = [
+      `<tr>
+        <td><strong>${escHtml(defi.action)}</strong><div class="mono" style="font-size:11px;color:var(--text-muted)">${escHtml(defi.contract.slice(0, 14))}…</div></td>
+        <td class="mono"><a href="${escHtml(defi.explorerUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${escHtml(defi.txHash.slice(0, 14))}…${escHtml(defi.txHash.slice(-8))}</a></td>
+        <td class="mono">${escHtml(defi.blockNumber)}</td>
+        <td class="mono c-green">WBNB: ${escHtml(defi.wbnbBalanceBefore)} → ${escHtml(defi.wbnbBalanceAfter)} (${defi.broadcastMs}ms / ${defi.confirmTotalMs}ms)</td>
+        <td class="mono">${escHtml(defi.nymExitIp)}</td>
+        <td><span class="tag ${defi.clearnetGuardArmed ? 'tag-mixnet' : 'tag-blocked'}">${defi.clearnetGuardArmed ? 'ARMED' : 'OFF'}</span></td>
+      </tr>`,
+    ];
+    if (att?.anchorTxHash) {
+      rows.push(`<tr>
+        <td><strong>On-Chain reportHash Anchor</strong><div class="mono" style="font-size:11px;color:var(--text-muted)">EIP-191 signed by ${escHtml(att.signerAddress.slice(0, 10))}…</div></td>
+        <td class="mono"><a href="${escHtml(att.anchorExplorerUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">${escHtml(att.anchorTxHash.slice(0, 14))}…${escHtml(att.anchorTxHash.slice(-8))}</a></td>
+        <td class="mono">${escHtml(att.anchorBlockNumber)}</td>
+        <td class="mono c-accent">tx.input === ${escHtml(report.reportHash.slice(0, 18))}… (${att.anchorConfirmMs}ms)</td>
+        <td class="mono">${escHtml(att.nymExitIp)}</td>
+        <td><span class="tag tag-mixnet">ANCHORED</span></td>
+      </tr>`);
+    }
+    document.getElementById('onchain-tbody').innerHTML = rows.join('');
   } else {
     onchainSec.classList.add('hidden');
   }
@@ -163,9 +186,10 @@ function renderReport(report) {
   // Raw Proof JSON
   document.getElementById('proof-json').innerHTML = highlightJson({
     reportHash: report.reportHash,
+    attestation: report.attestation || null,
     verdict: report.verdict,
     generatedAt: report.generatedAt,
-    onChainBroadcastProof: report.onChainBroadcastProof || null,
+    onChainDeFiExecution: report.onChainDeFiExecution || null,
     ipComparison: report.ipComparison,
     bypassDetection: report.bypassDetection,
     coverage: report.coverage,
@@ -182,7 +206,7 @@ function renderPolicyReceipt(receipt) {
   const badge = document.getElementById('policy-verdict-badge');
   const ok = receipt.verdict === 'ALLOW';
   badge.className = `tag ${ok ? 'tag-mixnet' : 'tag-blocked'}`;
-  badge.textContent = ok ? 'ALLOW — SIGNED RECEIPT' : `DENY — ${receipt.failedRules.join(', ')}`;
+  badge.textContent = ok ? 'ALLOW — HASH RECEIPT' : `DENY — ${receipt.failedRules.join(', ')}`;
   document.getElementById('policy-json').innerHTML = highlightJson(receipt);
 }
 
@@ -211,12 +235,12 @@ async function evaluatePolicy() {
 }
 
 function applyPreset(preset) {
-  const signer = currentReport?.bnbFlows?.policyGatedSign?.signerAddress || '0x70997970C51812dc3A010C7d01b50e0d17dc79C8';
+  const signer = currentReport?.attestation?.signerAddress || currentReport?.bnbFlows?.policyGatedSign?.signerAddress || '0x938cdF624C3e0A1Bf0406b01Ae4d90780b0833e4';
   if (preset === 'allow') {
-    document.getElementById('pol-action').value = 'self_audit_ping';
+    document.getElementById('pol-action').value = 'wbnb_deposit';
     document.getElementById('pol-tunnel').value = 'READY';
-    document.getElementById('pol-target').value = signer;
-    document.getElementById('pol-value').value = '0';
+    document.getElementById('pol-target').value = '0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd';
+    document.getElementById('pol-value').value = '0.001';
   } else if (preset === 'overcap') {
     document.getElementById('pol-action').value = 'wbnb_deposit';
     document.getElementById('pol-tunnel').value = 'READY';
@@ -261,23 +285,6 @@ async function init() {
     a.href = URL.createObjectURL(blob);
     a.download = `cloakagent-routing-proof-${currentReport.reportHash.slice(0, 10)}.json`;
     a.click();
-  });
-
-  document.getElementById('btn-run-audit').addEventListener('click', async () => {
-    const btn = document.getElementById('btn-run-audit');
-    btn.disabled = true;
-    btn.textContent = 'Routing via Nym Mixnet (~35s)…';
-    try {
-      const res = await fetch('/api/audit/run', { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Audit failed');
-      renderReport(data);
-    } catch (err) {
-      alert(`Audit error: ${err.message}`);
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Run Live Nym Audit';
-    }
   });
 
   try {
